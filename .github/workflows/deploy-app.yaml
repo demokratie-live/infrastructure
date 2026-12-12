@@ -56,7 +56,20 @@ jobs:
               .addRaw(`🚀 Deploying from \`${branch}\` (${commit}) to **${process.env.ENVIRONMENT}** · PR: ${pr}`)
               .write();
 
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Production only from main
+        if: inputs.environment == 'production' && github.ref != 'refs/heads/main'
+        env:
+          REF: ${{ github.ref_name }}
+        run: |
+          echo "::error::Production darf nur aus main deployt werden (gestartet aus: ${REF})."
+          echo "⛔ Production darf nur aus **main** deployt werden (gestartet aus: \`${REF}\`)." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
   deploy:
+    needs: guard
     runs-on: ubuntu-latest
     environment: DigitalOcean
     steps:
