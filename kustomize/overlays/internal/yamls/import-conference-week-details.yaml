@@ -4,3 +4,10 @@ metadata:
   name: import-conference-week-details-cronjob
 spec:
   schedule: '40 */3 * * *'
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: import-conference-week-details
+              image: democracy/import-conference-week-details:0.1.45

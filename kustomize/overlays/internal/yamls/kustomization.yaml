@@ -11,6 +11,7 @@ patches:
   - path: bundestagio-admin-depl.yaml
   - path: democracy-api-depl.yaml
   - path: democracy-app-depl.yaml
+  - path: democracy-sync-procedures-cronjob.yaml
   - path: import-conference-week-details.yaml
   - path: import-named-poll-deputies.yaml
   - path: import-named-polls.yaml

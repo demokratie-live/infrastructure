@@ -10,6 +10,7 @@ spec:
     spec:
       containers:
         - name: bundestagio
+          image: democracy/bundestag.io:0.1.77
           imagePullPolicy: Always
           resources:
             requests:
