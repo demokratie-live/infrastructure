@@ -58,6 +58,7 @@ jobs:
 
   guard:
     runs-on: ubuntu-latest
+    permissions: {}
     steps:
       - name: Production only from main
         if: inputs.environment == 'production' && github.ref != 'refs/heads/main'
