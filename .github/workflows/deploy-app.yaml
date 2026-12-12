@@ -21,22 +21,40 @@ jobs:
       pull-requests: read
     steps:
       - name: Adding markdown
-        shell: bash
+        uses: actions/github-script@v7
         env:
-          GH_TOKEN: ${{ github.token }}
           ENVIRONMENT: ${{ inputs.environment }}
-        run: |
-          # Merged PR for a commit on main, open PR for a commit on a branch.
-          # The PR title is stripped of markdown link characters.
-          pr="kein PR"
-          if out=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/pulls" \
-            --jq '[.[] | select(.base.repo.full_name == env.GITHUB_REPOSITORY) | select(.merged_at != null or .state == "open")][0] // empty | "[#\(.number)](\(.html_url)) \(.title | gsub("[\\[\\]<>`]"; ""))"'); then
-            [ -n "$out" ] && pr=$out
-          else
-            echo "::warning::PR lookup failed"
-          fi
-          commit="[\`${GITHUB_SHA::7}\`](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA})"
-          echo "🚀 Deploying to **${ENVIRONMENT}** from **${GITHUB_REF_NAME}** (${commit}) · PR: ${pr}" >> "$GITHUB_STEP_SUMMARY"
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const sha = context.sha;
+            const branch = context.ref.replace(/^refs\/(heads|tags)\//, '');
+
+            // Find the PR for this commit: the merged PR when deploying from main,
+            // the open PR when deploying from a branch. Only PRs against this repo.
+            let pr = 'kein PR';
+            try {
+              const { data: pulls } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+                owner,
+                repo,
+                commit_sha: sha,
+              });
+              const match = pulls.find(
+                (p) => p.base.repo.full_name === `${owner}/${repo}` && (p.merged_at || p.state === 'open'),
+              );
+              if (match) {
+                // Remove characters that could turn the title into its own markdown link.
+                const title = match.title.replace(/[[\]<>`]/g, '');
+                pr = `[#${match.number}](${match.html_url}) ${title}`;
+              }
+            } catch (error) {
+              core.warning(`PR lookup failed: ${error.message}`);
+            }
+
+            const commit = `[\`${sha.slice(0, 7)}\`](${context.serverUrl}/${owner}/${repo}/commit/${sha})`;
+            await core.summary
+              .addRaw(`🚀 Deploying to **${process.env.ENVIRONMENT}** from **${branch}** (${commit}) · PR: ${pr}`)
+              .write();
 
   deploy:
     runs-on: ubuntu-latest
