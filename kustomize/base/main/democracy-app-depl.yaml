@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: democracy-app
-          image: democracy/democracy-app.de:1.2.4@sha256:6036cdfa000ad4f3ac75edae0b5df1fa68332ea5de9602389856c16cd8aa2680
+          image: democracy/democracy-app.de:1.2.5@sha256:523bb0b21b67754a53d522f23fe64995e76eb51c6ae8d7dc42dbbaf04aaf081c
           imagePullPolicy: Always
           envFrom:
             - configMapRef:
