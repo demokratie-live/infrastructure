@@ -53,7 +53,7 @@ jobs:
 
             const commit = `[\`${sha.slice(0, 7)}\`](${context.serverUrl}/${owner}/${repo}/commit/${sha})`;
             await core.summary
-              .addRaw(`🚀 Deploying to **${process.env.ENVIRONMENT}** from \`${branch}\` (${commit}) · PR: ${pr}`)
+              .addRaw(`🚀 Deploying from \`${branch}\` (${commit}) to **${process.env.ENVIRONMENT}** · PR: ${pr}`)
               .write();
 
   deploy:
