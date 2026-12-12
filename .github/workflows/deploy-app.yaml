@@ -18,35 +18,25 @@ jobs:
   information:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
       pull-requests: read
     steps:
-      - name: Extract branch name
-        shell: bash
-        run: echo "branch=$(echo ${GITHUB_REF#refs/heads/})" >>$GITHUB_OUTPUT
-        id: extract_branch
-      - name: Find pull request for this commit
-        id: find_pr
+      - name: Adding markdown
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          # Merged PR for a commit on main, open PR for a commit on a branch
-          pr=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/pulls" \
-            --jq '[.[] | select(.merged_at != null or .state == "open")][0] // empty | "[#\(.number) \(.title)](\(.html_url))"' || true)
-          {
-            echo 'pr<<EOF'
-            echo "${pr:-kein PR}"
-            echo 'EOF'
-          } >> "$GITHUB_OUTPUT"
-      - name: Adding markdown
-        env:
           ENVIRONMENT: ${{ inputs.environment }}
-          BRANCH: ${{ steps.extract_branch.outputs.branch }}
-          PR: ${{ steps.find_pr.outputs.pr }}
         run: |
+          # Merged PR for a commit on main, open PR for a commit on a branch.
+          # The PR title is stripped of markdown link characters.
+          pr="kein PR"
+          if out=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/pulls" \
+            --jq '[.[] | select(.base.repo.full_name == env.GITHUB_REPOSITORY) | select(.merged_at != null or .state == "open")][0] // empty | "[#\(.number)](\(.html_url)) \(.title | gsub("[\\[\\]<>`]"; ""))"'); then
+            [ -n "$out" ] && pr=$out
+          else
+            echo "::warning::PR lookup failed"
+          fi
           commit="[\`${GITHUB_SHA::7}\`](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA})"
-          echo "🚀 Deploying to **${ENVIRONMENT}** from **${BRANCH}** (${commit}) · PR: ${PR}" >> "$GITHUB_STEP_SUMMARY"
+          echo "🚀 Deploying to **${ENVIRONMENT}** from **${GITHUB_REF_NAME}** (${commit}) · PR: ${pr}" >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
     runs-on: ubuntu-latest
