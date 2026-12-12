@@ -10,6 +10,8 @@ spec:
     spec:
       containers:
         - name: democracy-app
+          # PR 766 (voteDate-Anzeige), nur zum Test auf internal
+          image: democracy/democracy-app.de:pr-766@sha256:6906518de9a408e1fd4aea0f715175a0c2db4c091520822d8004d7a39c7f2e14
           imagePullPolicy: Always
           # resources:
           #   limits:
