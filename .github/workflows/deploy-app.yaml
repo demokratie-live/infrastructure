@@ -17,18 +17,60 @@ on:
 jobs:
   information:
     runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
     steps:
-      - name: Extract branch name
-        shell: bash
-        run: echo "branch=$(echo ${GITHUB_REF#refs/heads/})" >>$GITHUB_OUTPUT
-        id: extract_branch
-      - name: Adding markdown
+      - name: Write deploy summary
+        uses: actions/github-script@v8
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const sha = context.sha;
+            const branch = context.ref.replace(/^refs\/(heads|tags)\//, '');
+
+            // Find the PR for this commit: the merged PR when deploying from main,
+            // the open PR when deploying from a branch. Only PRs against this repo.
+            let pr = 'kein PR';
+            try {
+              const { data: pulls } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+                owner,
+                repo,
+                commit_sha: sha,
+              });
+              const isThisRepo = (p) => p.base.repo.full_name === `${owner}/${repo}`;
+              const isMergedOrOpen = (p) => p.merged_at || p.state === 'open';
+              const match = pulls.find((p) => isThisRepo(p) && isMergedOrOpen(p));
+              if (match) {
+                // Title as code span: nothing inside is turned into a link.
+                const title = match.title.replaceAll('`', "'");
+                pr = `[#${match.number}](${match.html_url}) \`${title}\``;
+              }
+            } catch (error) {
+              core.warning(`PR lookup failed: ${error.message}`);
+            }
+
+            const commit = `[\`${sha.slice(0, 7)}\`](${context.serverUrl}/${owner}/${repo}/commit/${sha})`;
+            await core.summary
+              .addRaw(`🚀 Deploying from \`${branch}\` (${commit}) to **${process.env.ENVIRONMENT}** · PR: ${pr}`)
+              .write();
+
+  guard:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Production only from main
+        if: inputs.environment == 'production' && github.ref != 'refs/heads/main'
+        env:
+          REF: ${{ github.ref_name }}
         run: |
-          echo '
-          🚀 Deploying to **${{ inputs.environment }}** from **${{ steps.extract_branch.outputs.branch }}**
-          ' >> $GITHUB_STEP_SUMMARY
+          echo "::error::Production darf nur aus main deployt werden (gestartet aus: ${REF})."
+          echo "⛔ Production darf nur aus **main** deployt werden (gestartet aus: \`${REF}\`)." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
 
   deploy:
+    needs: guard
     runs-on: ubuntu-latest
     environment: DigitalOcean
     steps:
