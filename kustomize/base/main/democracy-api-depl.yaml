@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: democracy-api
-          image: democracy/democracy-server:0.2.83-alpha-claude-fix-verification-attempts-38934b.0
+          image: democracy/democracy-server:0.2.83
           envFrom:
             - configMapRef:
                 name: democracy-api-config
