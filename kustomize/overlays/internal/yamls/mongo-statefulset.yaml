@@ -14,7 +14,7 @@ spec:
             - "--bind_ip_all"
             - "--replSet"
             - rs0
-            # zlib aus, kein Dienst nutzt Kompression.
+            # zlib aus (Angriffsweg von CVE-2025-14847), kein Dienst nutzt Kompression.
             - "--networkMessageCompressors"
             - "snappy,zstd"
           resources:
