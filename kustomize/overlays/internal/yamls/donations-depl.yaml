@@ -1,0 +1,11 @@
+# internal folgt dem PR-Build; das Tag wird bei jedem Push neu belegt.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: donations-depl
+spec:
+  template:
+    spec:
+      containers:
+        - name: donations
+          imagePullPolicy: Always

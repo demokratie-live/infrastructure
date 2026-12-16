@@ -13,6 +13,9 @@ metadata:
     kubernetes.io/ingress.class: nginx
     nginx.ingress.kubernetes.io/use-regex: 'true'
     nginx.ingress.kubernetes.io/enable-access-log: 'false'
+    # Webhook-Payloads (mit E-Mail-Adressen) nicht in Temp-Dateien des Controllers puffern; das
+    # Error-Log vermerkt das sonst mit Client-IP.
+    nginx.ingress.kubernetes.io/client-body-buffer-size: 1m
 spec:
   tls:
     - hosts:
@@ -22,8 +25,8 @@ spec:
     - host: api.democracy-app.de
       http:
         paths:
-          - path: /donations/?(.*)
-            pathType: Prefix
+          - path: /donations(/|$)(.*)
+            pathType: ImplementationSpecific
             backend:
               service:
                 name: donations-srv

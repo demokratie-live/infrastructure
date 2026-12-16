@@ -1,0 +1,9 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: donations-pdb
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: donations

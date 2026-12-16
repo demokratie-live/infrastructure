@@ -21,6 +21,7 @@ resources:
   - donations-ingress.yaml
   - bundestagio-admin-ingress.yaml
   - mongo-pdb.yaml
+  - donations-pdb.yaml
 
 # IP-Allowlist für den Admin, bei Bedarf einkommentieren
 # components:

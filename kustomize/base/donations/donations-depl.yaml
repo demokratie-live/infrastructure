@@ -13,6 +13,8 @@ spec:
         app: donations
     spec:
       automountServiceAccountToken: false
+      # preStop 10 s + Abschaltpause des Dienstes 5 s + längste Anfrage (Stripe: 20 s × 3 Versuche)
+      terminationGracePeriodSeconds: 90
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -28,6 +30,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: donations-config
+            # optional, damit der Dienst vor der Stripe-Einrichtung startet (Kill-Switch aus). Die Werte
+            # liest er nur beim Start: Nach Anlegen oder Ändern des Secrets
+            # `kubectl rollout restart deployment/donations-depl` ausführen.
             - secretRef:
                 name: donations-secrets
                 optional: true
@@ -36,6 +41,11 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ['ALL']
+          # Erst warten, bis Ingress den Pod aus dem Routing genommen hat, dann SIGTERM.
+          lifecycle:
+            preStop:
+              exec:
+                command: ['sleep', '10']
           readinessProbe:
             httpGet:
               path: /readyz
