@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: donations-depl
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: donations
+  template:
+    metadata:
+      labels:
+        app: donations
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: donations
+          # PR-Build aus democracy-development; vor production auf das Release-Tag umstellen.
+          image: democracy/donations:pr-761
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: donations-config
+            - secretRef:
+                name: donations-secrets
+                optional: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ['ALL']
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 3000
+            periodSeconds: 2
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 20m
+              memory: 96Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: donations-srv
+  labels:
+    app: donations
+spec:
+  selector:
+    app: donations
+  ports:
+    - name: http
+      protocol: TCP
+      port: 3000
+      targetPort: 3000

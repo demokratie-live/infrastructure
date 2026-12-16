@@ -6,6 +6,7 @@ patches:
   - path: bundestagio-admin-depl.yaml
   - path: democracy-api-depl.yaml
   - path: democracy-app-depl.yaml
+  - path: donations-depl.yaml
   - path: gorush-depl.yaml
   - path: mongo-headless-service.yaml
   - path: mongo-statefulset.yaml
@@ -15,6 +16,7 @@ patches:
 
 resources:
   - ../../../base/cluster
+  - ../../../base/donations
   - ingress-srv.yaml
   - donations-ingress.yaml
   - bundestagio-admin-ingress.yaml

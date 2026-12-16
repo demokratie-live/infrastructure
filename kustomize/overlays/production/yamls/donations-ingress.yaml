@@ -1,10 +1,10 @@
-# In-App-Spenden (democracy-client: specs/001-in-app-donations, research.md R10)
+# In-App-Spenden: /donations geht an den eigenen Spenden-Dienst (base/donations), nicht an democracy-api.
 #
-# Datenschutz (Constitution Prinzip I): Spenden-Requests dürfen nicht mit IP-Adresse protokolliert
-# werden. Sonst wären sie über IP + Zeitpunkt mit Abstimmungs-Requests auf demselben Host
-# korrelierbar. Dieses Ingress-Objekt deckt nur /donations ab; der längere Regex-Pfad hat in
-# ingress-nginx Vorrang vor '/?(.*)' aus ingress-srv.yaml. Das Zertifikat verwaltet weiterhin
-# ingress-srv.yaml (cert-manager); hier wird es nur referenziert.
+# Datenschutz: Spenden-Requests dürfen nicht mit IP-Adresse protokolliert werden. Sonst wären sie
+# über IP + Zeitpunkt mit Abstimmungs-Requests auf demselben Host korrelierbar. Dieses Ingress-Objekt
+# deckt nur /donations ab; der längere Regex-Pfad hat in ingress-nginx Vorrang vor '/?(.*)' aus
+# ingress-srv.yaml. Das Zertifikat verwaltet weiterhin ingress-srv.yaml (cert-manager); hier wird es
+# nur referenziert.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -26,6 +26,6 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: democracy-api-srv
+                name: donations-srv
                 port:
                   number: 3000

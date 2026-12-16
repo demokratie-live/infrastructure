@@ -1,0 +1,10 @@
+# In-App-Spenden: eigener Dienst (democracy-development services/donations), ohne Datenbank.
+# Eingebunden nur in internal und production (overlays/<stage>/yamls/kustomization.yaml).
+# Vor dem ersten Deploy das Secret donations-secrets anlegen (README des Dienstes):
+#   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - donations-depl.yaml
+  - donations-netpol.yaml

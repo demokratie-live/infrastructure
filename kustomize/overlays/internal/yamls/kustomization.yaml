@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - ../../../base/cluster
+  - ../../../base/donations
   - ingress-srv.yaml
   - donations-ingress.yaml
   - bundestagio-admin-ingress.yaml

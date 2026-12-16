@@ -1,0 +1,7 @@
+# Zwei Pods: Zahlungen und Webhooks laufen beim Rollout oder Ausfall eines Knotens weiter.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: donations-depl
+spec:
+  replicas: 2
