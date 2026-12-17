@@ -1,0 +1,38 @@
+# In-App-Spenden: /donations geht an den eigenen Spenden-Dienst (base/donations), nicht an democracy-api.
+#
+# Datenschutz: Spenden-Requests dürfen nicht mit IP-Adresse protokolliert werden. Sonst wären sie
+# über IP + Zeitpunkt mit Abstimmungs-Requests auf demselben Host korrelierbar. Dieses Ingress-Objekt
+# deckt nur /donations ab; der längere Regex-Pfad hat in ingress-nginx Vorrang vor '/?(.*)' aus
+# ingress-srv.yaml. Das Zertifikat verwaltet weiterhin ingress-srv.yaml (cert-manager); hier wird es
+# nur referenziert.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: donations-ingress
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/use-regex: 'true'
+    nginx.ingress.kubernetes.io/enable-access-log: 'false'
+    # Bodies direkt an den Dienst durchreichen statt sie im gemeinsamen Controller zu puffern: keine
+    # Temp-Dateien mit Webhook-Inhalten (E-Mail-Adressen) und keine großen Puffer je Verbindung, die
+    # langsame Clients belegen könnten. Der Dienst begrenzt die Größe selbst (10 KB, Webhook 1 MB).
+    nginx.ingress.kubernetes.io/proxy-request-buffering: 'off'
+    # Nur bei Verbindungsfehlern den anderen Pod versuchen, nicht nach einem Timeout: Sonst wartet ein
+    # GET oder DELETE bei gestörtem Stripe bis zu dreimal so lange.
+    nginx.ingress.kubernetes.io/proxy-next-upstream: 'error'
+spec:
+  tls:
+    - hosts:
+        - internal.api.democracy-app.de
+      secretName: democracy-internal-tls
+  rules:
+    - host: internal.api.democracy-app.de
+      http:
+        paths:
+          - path: /donations(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: donations-srv
+                port:
+                  number: 3000

@@ -19,8 +19,11 @@ resources:
   - bundestagio-admin-ingress.yaml
   - mongo-pdb.yaml
 
-# IP-Allowlist für den Admin, bei Bedarf einkommentieren
+# Einzuschaltende Components (Liste unter `components:` einkommentieren):
+# - IP-Allowlist für den Admin, bei Bedarf
+# - In-App-Spenden, erst zum Start (Voraussetzungen in ../donations/kustomization.yaml)
 # components:
 #   - ../../../components/bundestagio-admin-allowlist
+#   - ../donations
 
 namespace: democracy-production

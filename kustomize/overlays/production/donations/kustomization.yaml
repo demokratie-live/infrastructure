@@ -1,0 +1,19 @@
+# In-App-Spenden in production. Erst zum Start einschalten (`components:` in
+# ../yamls/kustomization.yaml), wenn alles davon erledigt ist:
+# 1. Release-Image des Dienstes gebaut: Tag und Digest unten eintragen (kein PR-Tag; ein PR-Tag wird
+#    bei jedem Push neu belegt und mit IfNotPresent je Knoten unterschiedlich aufgelöst).
+# 2. Alle Live-IDs in ../configs/donations.env eingetragen.
+# 3. Secret donations-secrets im Namespace democracy-production angelegt (README des Dienstes).
+#    Mit Secret Key, aber ohne alle IDs startet der Dienst nicht.
+# DONATIONS_ENABLED bleibt danach false, bis Store-Freigabe und Rechtstexte live sind.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - ../../../base/donations
+  - donations-ingress.yaml
+
+images:
+  - name: democracy/donations
+    newTag: '0.1.0'
+    # digest: sha256:…

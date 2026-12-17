@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: donations-depl
+spec:
+  # Zwei Pods auf verschiedenen Knoten, in internal wie in production: Zahlungen und Webhooks laufen
+  # beim Rollout oder Ausfall eines Knotens weiter (dazu donations-pdb.yaml). Ratenlimit und
+  # Webhook-Duplikatsperre gelten je Pod (README des Dienstes).
+  replicas: 2
+  selector:
+    matchLabels:
+      app: donations
+  template:
+    metadata:
+      labels:
+        app: donations
+    spec:
+      automountServiceAccountToken: false
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app: donations
+      # preStop 10 s + Abschaltpause des Dienstes 5 s + längste Anfrage (Ingress-Timeout 60 s)
+      terminationGracePeriodSeconds: 90
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: donations
+          # PR-Build aus democracy-development (internal). production setzt ein Release-Tag mit
+          # Digest (overlays/production/donations).
+          image: democracy/donations:pr-761
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: donations-config
+            # optional, damit der Dienst vor der Stripe-Einrichtung startet (Kill-Switch aus). Die Werte
+            # liest er nur beim Start: Nach Anlegen oder Ändern des Secrets
+            # `kubectl rollout restart deployment/donations-depl` ausführen.
+            - secretRef:
+                name: donations-secrets
+                optional: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ['ALL']
+          # Erst warten, bis Ingress den Pod aus dem Routing genommen hat, dann SIGTERM.
+          lifecycle:
+            preStop:
+              exec:
+                command: ['sleep', '10']
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 3000
+            periodSeconds: 2
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 20m
+              memory: 96Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: donations-srv
+  labels:
+    app: donations
+spec:
+  selector:
+    app: donations
+  ports:
+    - name: http
+      protocol: TCP
+      port: 3000
+      targetPort: 3000

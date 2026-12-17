@@ -1,0 +1,13 @@
+# In-App-Spenden: eigener Dienst (democracy-development services/donations), ohne Datenbank.
+# internal bindet es direkt ein (overlays/internal/yamls/kustomization.yaml), production erst zum
+# Start über die Component overlays/production/donations.
+# Das Secret donations-secrets (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, README des Dienstes) erst
+# anlegen, wenn alle Stripe-IDs in configs/donations.env der Stage stehen: Mit Secret Key verlangt
+# der Dienst sie und startet sonst nicht.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - donations-depl.yaml
+  - donations-netpol.yaml
+  - donations-pdb.yaml
