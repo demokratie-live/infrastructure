@@ -15,6 +15,7 @@ spec:
           activeDeadlineSeconds: 86400
           containers:
             - name: sync-procedures
+              # TODO Push-Neustart: Tag des Releases aus feat/clean-push (ein Titel für alle Ergebnis-Pushes)
               image: democracy/sync-procedures:0.1.29
               imagePullPolicy: Always
               env:

@@ -1,12 +1,14 @@
 # Verschickt die Push-Warteschlange: iOS direkt an Apple (APNs), Android an Firebase (FCM).
 # Siehe democracy-development: services/cron-jobs/push-send-queued/README.md.
 #
-# Bleibt in allen Umgebungen pausiert (suspend), bis zum Neustart von Push:
-#   1. scripts/reset-push-data.js ausgeführt (alte Tokens, Warteschlange und Schalter gelöscht),
-#   2. Image-Tag unten auf das Release mit APNs-Versand gesetzt,
-#   3. Secret push-notifications-secrets mit SERVICE_ACCOUNT_* (FCM) vorhanden,
-#   4. App-Version mit Opt-in veröffentlicht.
-# Dann je Umgebung in deren Overlay `suspend: false` setzen.
+# Bleibt wie die drei Warteschlangen-Jobs in allen Umgebungen pausiert (suspend), bis zum Neustart
+# von Push (Reihenfolge wie im README des Jobs):
+#   1. API mit Opt-in ausgerollt,
+#   2. scripts/reset-push-data.js ausgeführt (alte Tokens, Warteschlange und Schalter gelöscht),
+#   3. Secrets: ios-push-secret (APNs) und push-notifications-secrets mit SERVICE_ACCOUNT_* (FCM),
+#   4. Image-Tags aller Push-Jobs (die TODOs) auf die Releases aus feat/clean-push gesetzt,
+#   5. App-Version mit Opt-in veröffentlicht.
+# Dann je Umgebung `suspend: false` setzen, zuerst für diesen Job.
 apiVersion: batch/v1
 kind: CronJob
 metadata:

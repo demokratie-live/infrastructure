@@ -15,6 +15,7 @@ spec:
           activeDeadlineSeconds: 86400
           containers:
             - name: cleanup-push-queue
+              # TODO Push-Neustart: Tag des Releases aus feat/clean-push (Ergebnis-Einträge bleiben bis zum TTL)
               image: democracy/cleanup-push-queue:1.0.10
               imagePullPolicy: Always
               env:
