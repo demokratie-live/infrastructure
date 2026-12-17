@@ -1,9 +1,22 @@
+# Verschickt die Push-Warteschlange: iOS direkt an Apple (APNs), Android an Firebase (FCM).
+# Siehe democracy-development: services/cron-jobs/push-send-queued/README.md.
+#
+# Bleibt wie die drei Warteschlangen-Jobs in allen Umgebungen pausiert (suspend), bis zum Neustart
+# von Push (Reihenfolge wie im README des Jobs):
+#   1. API mit Opt-in ausgerollt,
+#   2. scripts/reset-push-data.js ausgeführt (alte Tokens, Warteschlange und Schalter gelöscht),
+#   3. Secrets: ios-push-secret (APNs) und push-notifications-secrets mit SERVICE_ACCOUNT_* (FCM),
+#   4. Image-Tags aller Push-Jobs (die TODOs) auf die Releases aus feat/clean-push gesetzt,
+#   5. App-Version mit Opt-in veröffentlicht.
+# Dann je Umgebung `suspend: false` setzen, zuerst für diesen Job.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: push-send-queued-cronjob
 spec:
+  suspend: true
   schedule: "*/1 8-20 * * *"
+  timeZone: Europe/Berlin
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 200
   jobTemplate:
@@ -12,9 +25,11 @@ spec:
       template:
         spec:
           restartPolicy: Never
-          activeDeadlineSeconds: 86400
+          # Ein Lauf darf den nächsten nicht überholen (concurrencyPolicy: Forbid hält sonst alle an)
+          activeDeadlineSeconds: 600
           containers:
             - name: push-send-queued
+              # TODO Release: Tag des Releases mit APNs-Versand eintragen (democracy-development, feat/clean-push)
               image: democracy/push-send-queued:0.1.32
               imagePullPolicy: IfNotPresent
               envFrom:
@@ -29,10 +44,13 @@ spec:
                     configMapKeyRef:
                       name: democracy-api-config
                       key: DB_URL
-                - name: BUNDESTAGIO_SERVER_URL
+                # APNs-Schlüssel (.p8) aus dem Secret, das bisher gorush genutzt hat. Fehlt er, schlagen
+                # iOS-Pushes mit apns/not-configured fehl, Tokens bleiben unberührt.
+                - name: APPLE_APN_KEY
                   valueFrom:
-                    configMapKeyRef:
-                      name: democracy-api-config
-                      key: BUNDESTAGIO_SERVER_URL
+                    secretKeyRef:
+                      name: ios-push-secret
+                      key: AuthKey_WKG6X45GSC.p8
+                      optional: true
           imagePullSecrets:
             - name: regcred
