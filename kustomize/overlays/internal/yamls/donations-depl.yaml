@@ -1,4 +1,5 @@
-# internal folgt dem PR-Build; das Tag wird bei jedem Push neu belegt.
+# internal folgt dem PR-Build; das Tag wird bei jedem Push neu belegt. Always wirkt nur bei neuen
+# Pods: Nach einem neuen Build `kubectl rollout restart deployment/donations-depl -n democracy-internal`.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

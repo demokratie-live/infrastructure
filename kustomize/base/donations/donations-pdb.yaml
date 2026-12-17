@@ -1,0 +1,13 @@
+# Mindestens ein Pod bleibt beim Leeren eines Knotens erreichbar. AlwaysAllow (ab Kubernetes 1.27):
+# Pods, die nicht bereit sind (z. B. Crash-Loop nach falscher Konfiguration), dürfen trotzdem
+# verdrängt werden, sonst blockieren sie Knoten-Upgrades.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: donations-pdb
+spec:
+  minAvailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      app: donations

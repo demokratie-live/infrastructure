@@ -3,7 +3,10 @@ kind: Deployment
 metadata:
   name: donations-depl
 spec:
-  replicas: 1
+  # Zwei Pods auf verschiedenen Knoten, in internal wie in production: Zahlungen und Webhooks laufen
+  # beim Rollout oder Ausfall eines Knotens weiter (dazu donations-pdb.yaml). Ratenlimit und
+  # Webhook-Duplikatsperre gelten je Pod (README des Dienstes).
+  replicas: 2
   selector:
     matchLabels:
       app: donations
@@ -13,7 +16,16 @@ spec:
         app: donations
     spec:
       automountServiceAccountToken: false
-      # preStop 10 s + Abschaltpause des Dienstes 5 s + längste Anfrage (Stripe: 20 s × 3 Versuche)
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app: donations
+      # preStop 10 s + Abschaltpause des Dienstes 5 s + längste Anfrage (Ingress-Timeout 60 s)
       terminationGracePeriodSeconds: 90
       securityContext:
         runAsNonRoot: true
@@ -23,7 +35,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: donations
-          # PR-Build aus democracy-development; vor production auf das Release-Tag umstellen.
+          # PR-Build aus democracy-development (internal). production setzt ein Release-Tag mit
+          # Digest (overlays/production/donations).
           image: democracy/donations:pr-761
           ports:
             - containerPort: 3000

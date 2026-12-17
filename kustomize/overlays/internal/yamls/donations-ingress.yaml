@@ -13,9 +13,13 @@ metadata:
     kubernetes.io/ingress.class: nginx
     nginx.ingress.kubernetes.io/use-regex: 'true'
     nginx.ingress.kubernetes.io/enable-access-log: 'false'
-    # Webhook-Payloads (mit E-Mail-Adressen) nicht in Temp-Dateien des Controllers puffern; das
-    # Error-Log vermerkt das sonst mit Client-IP.
-    nginx.ingress.kubernetes.io/client-body-buffer-size: 1m
+    # Bodies direkt an den Dienst durchreichen statt sie im gemeinsamen Controller zu puffern: keine
+    # Temp-Dateien mit Webhook-Inhalten (E-Mail-Adressen) und keine großen Puffer je Verbindung, die
+    # langsame Clients belegen könnten. Der Dienst begrenzt die Größe selbst (10 KB, Webhook 1 MB).
+    nginx.ingress.kubernetes.io/proxy-request-buffering: 'off'
+    # Nur bei Verbindungsfehlern den anderen Pod versuchen, nicht nach einem Timeout: Sonst wartet ein
+    # GET oder DELETE bei gestörtem Stripe bis zu dreimal so lange.
+    nginx.ingress.kubernetes.io/proxy-next-upstream: 'error'
 spec:
   tls:
     - hosts:
